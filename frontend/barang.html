@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Barang - RetailSync</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav id="mainNavbar" class="mb-4"></nav>
+  <div class="container pb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+      <h3 class="page-title mb-0">CRUD Barang</h3>
+      <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalBarang" onclick="openAdd()">+ Tambah Barang</button>
+    </div>
+    <div class="card table-card p-3">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead class="table-light">
+            <tr><th>Kode</th><th>Nama</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Aksi</th></tr>
+          </thead>
+          <tbody id="barangBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modalBarang" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="modalTitle">Tambah Barang</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <input type="hidden" id="barangId">
+          <div class="mb-2"><label class="form-label">Kode</label><input class="form-control" id="kode"></div>
+          <div class="mb-2"><label class="form-label">Nama</label><input class="form-control" id="nama"></div>
+          <div class="mb-2"><label class="form-label">Kategori</label><input class="form-control" id="kategori" value="Umum"></div>
+          <div class="mb-2"><label class="form-label">Harga</label><input type="number" class="form-control" id="harga"></div>
+          <div class="mb-2"><label class="form-label">Stok</label><input type="number" class="form-control" id="stok" value="0"></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button class="btn btn-primary" onclick="simpanBarang()">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    requireLogin();
+    renderNavbar('barang');
+    let modal;
+    document.addEventListener('DOMContentLoaded', () => {
+      modal = new bootstrap.Modal(document.getElementById('modalBarang'));
+      loadBarang();
+    });
+    function openAdd() {
+      document.getElementById('modalTitle').textContent = 'Tambah Barang';
+      document.getElementById('barangId').value = '';
+      ['kode','nama','kategori','harga','stok'].forEach(id => document.getElementById(id).value = id === 'kategori' ? 'Umum' : (id === 'stok' ? 0 : ''));
+    }
+    async function loadBarang() {
+      const res = await apiRequest('/barang');
+      const tbody = document.getElementById('barangBody');
+      if (!res.success || res.data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Tidak ada data</td></tr>';
+        return;
+      }
+      tbody.innerHTML = res.data.map(b => `
+        <tr>
+          <td>${b.kode}</td><td>${b.nama}</td><td>${b.kategori}</td>
+          <td>${formatRupiah(b.harga)}</td><td>${b.stok}</td>
+          <td>
+            <button class="btn btn-sm btn-warning" onclick='editBarang(${JSON.stringify(b)})'>Edit</button>
+            <button class="btn btn-sm btn-danger" onclick="hapusBarang(${b.id})">Hapus</button>
+          </td>
+        </tr>`).join('');
+    }
+    function editBarang(b) {
+      document.getElementById('modalTitle').textContent = 'Edit Barang';
+      document.getElementById('barangId').value = b.id;
+      document.getElementById('kode').value = b.kode;
+      document.getElementById('nama').value = b.nama;
+      document.getElementById('kategori').value = b.kategori;
+      document.getElementById('harga').value = b.harga;
+      document.getElementById('stok').value = b.stok;
+      modal.show();
+    }
+    async function simpanBarang() {
+      const id = document.getElementById('barangId').value;
+      const body = {
+        kode: document.getElementById('kode').value,
+        nama: document.getElementById('nama').value,
+        kategori: document.getElementById('kategori').value,
+        harga: document.getElementById('harga').value,
+        stok: document.getElementById('stok').value
+      };
+      const res = id ? await apiRequest('/barang/' + id, 'PUT', body) : await apiRequest('/barang', 'POST', body);
+      alert(res.message || (res.success ? 'Berhasil' : 'Gagal'));
+      if (res.success) { modal.hide(); loadBarang(); }
+    }
+    async function hapusBarang(id) {
+      if (!confirm('Hapus barang ini?')) return;
+      const res = await apiRequest('/barang/' + id, 'DELETE');
+      alert(res.message);
+      if (res.success) loadBarang();
+    }
+  </script>
+</body>
+</html>

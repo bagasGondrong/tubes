@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Riwayat - RetailSync</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav id="mainNavbar"></nav>
+  <div class="container pb-5">
+    <h3 class="page-title mb-4">Riwayat Transaksi</h3>
+    <div id="riwayatList"></div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    requireLogin();
+    renderNavbar('riwayat');
+
+    async function loadRiwayat() {
+      const res = await apiRequest('/transaksi');
+      const el = document.getElementById('riwayatList');
+      if (!res.success || res.data.length === 0) {
+        el.innerHTML = '<div class="alert alert-info">Belum ada transaksi</div>';
+        return;
+      }
+      el.innerHTML = res.data.map(t => `
+        <div class="card table-card mb-3 p-3">
+          <div class="d-flex justify-content-between flex-wrap align-items-start gap-2">
+            <div>
+              <strong>TRX #${t.id}</strong> - ${t.tanggal}<br>
+              <span class="text-muted">Kasir: ${t.kasir}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <strong class="text-success">${formatRupiah(t.total)}</strong>
+              <button class="btn btn-danger btn-sm btn-hapus-trx" onclick="hapusTransaksi(${t.id})">Hapus</button>
+            </div>
+          </div>
+          <div class="table-responsive mt-2">
+            <table class="table table-sm mb-0">
+              <thead><tr><th>Barang</th><th>Qty</th><th>Harga</th><th>Subtotal</th></tr></thead>
+              <tbody>
+                ${(t.detail || []).map(d => `
+                  <tr>
+                    <td>${d.nama_barang}</td>
+                    <td>${d.qty}</td>
+                    <td>${formatRupiah(d.harga)}</td>
+                    <td>${formatRupiah(d.subtotal)}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`).join('');
+    }
+
+    async function hapusTransaksi(id) {
+      if (!confirm('Hapus transaksi #' + id + '? Stok barang akan dikembalikan.')) return;
+      const res = await apiRequest('/transaksi/' + id, 'DELETE');
+      alert(res.message || (res.success ? 'Berhasil dihapus' : 'Gagal menghapus'));
+      if (res.success) loadRiwayat();
+    }
+
+    loadRiwayat();
+  </script>
+</body>
+</html>

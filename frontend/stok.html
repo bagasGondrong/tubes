@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stok - RetailSync</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav id="mainNavbar" class="mb-4"></nav>
+  <div class="container pb-5">
+    <h3 class="page-title mb-4">Manajemen Stok Barang</h3>
+    <div class="card table-card p-3">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead class="table-light">
+            <tr><th>Kode</th><th>Nama</th><th>Stok</th><th>Status</th><th>Aksi</th></tr>
+          </thead>
+          <tbody id="stokBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    requireLogin();
+    renderNavbar('stok');
+    async function loadStok() {
+      const res = await apiRequest('/stok');
+      const tbody = document.getElementById('stokBody');
+      if (!res.success) return;
+      tbody.innerHTML = res.data.map(b => `
+        <tr>
+          <td>${b.kode}</td><td>${b.nama}</td>
+          <td><input type="number" class="form-control form-control-sm" style="max-width:100px" id="stok-${b.id}" value="${b.stok}"></td>
+          <td><span class="badge ${b.status_stok === 'rendah' ? 'badge-stok-rendah' : 'badge-stok-aman'}">${b.status_stok === 'rendah' ? 'Rendah' : 'Aman'}</span></td>
+          <td><button class="btn btn-sm btn-primary" onclick="updateStok(${b.id})">Update</button></td>
+        </tr>`).join('');
+    }
+    async function updateStok(id) {
+      const stok = document.getElementById('stok-' + id).value;
+      const res = await apiRequest('/stok/' + id, 'PUT', { stok: parseInt(stok) });
+      alert(res.message);
+      if (res.success) loadStok();
+    }
+    loadStok();
+  </script>
+</body>
+</html>

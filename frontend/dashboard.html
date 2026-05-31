@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - RetailSync</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav id="mainNavbar" class="mb-4"></nav>
+  <div class="container pb-5">
+    <h3 class="page-title mb-4">Dashboard</h3>
+    <div class="row g-3 mb-4">
+      <div class="col-md-3 col-6">
+        <div class="card stat-card p-3">
+          <div class="text-muted small">Total Barang</div>
+          <div class="fs-3 fw-bold text-primary" id="totalBarang">0</div>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="card stat-card p-3">
+          <div class="text-muted small">Penjualan Hari Ini</div>
+          <div class="fs-5 fw-bold text-success" id="penjualanHari">Rp 0</div>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="card stat-card p-3">
+          <div class="text-muted small">Transaksi Hari Ini</div>
+          <div class="fs-3 fw-bold text-info" id="trxHari">0</div>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="card stat-card p-3 border-danger">
+          <div class="text-muted small">Stok Rendah (&le;10)</div>
+          <div class="fs-3 fw-bold text-danger" id="stokRendah">0</div>
+        </div>
+      </div>
+    </div>
+    <div class="card table-card p-4">
+      <h5 class="mb-3">Barang Terlaris</h5>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead class="table-light"><tr><th>Nama Barang</th><th>Terjual</th></tr></thead>
+          <tbody id="terlarisBody"><tr><td colspan="2" class="text-center text-muted">Memuat...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    requireLogin();
+    renderNavbar('dashboard');
+    async function loadDashboard() {
+      const res = await apiRequest('/dashboard');
+      if (!res.success) return;
+      const d = res.data;
+      document.getElementById('totalBarang').textContent = d.total_barang;
+      document.getElementById('penjualanHari').textContent = formatRupiah(d.penjualan_hari_ini);
+      document.getElementById('trxHari').textContent = d.transaksi_hari_ini;
+      document.getElementById('stokRendah').textContent = d.stok_rendah;
+      const tbody = document.getElementById('terlarisBody');
+      if (d.barang_terlaris.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="2" class="text-center text-muted">Belum ada penjualan</td></tr>';
+        return;
+      }
+      tbody.innerHTML = d.barang_terlaris.map(b =>
+        '<tr><td>' + b.nama + '</td><td>' + b.terjual + ' unit</td></tr>'
+      ).join('');
+    }
+    loadDashboard();
+  </script>
+</body>
+</html>
